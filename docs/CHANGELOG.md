@@ -9,6 +9,39 @@ measured says **not established**. Companion docs: `docs/PIPELINE.md` (how to ru
 
 ---
 
+## 2026-12-19 — v0.5 — the published repo actually runs
+
+**Why:** the repo went public on 2026-10-28 with the pipeline wired but **not runnable by a reader** — the
+corpora are unlicensed and excluded, so every command in the README failed on a fresh clone. For a portfolio
+artifact that is the only property that matters.
+
+### Added
+| file | what |
+|---|---|
+| `--pool` flag on `tools/plan_week_fc.py` | plan from any pool JSON, not just `data/external/fc_pool.json` |
+| `examples/example_pool.json` | **synthetic** pool — 8 Element + 3 decompress dinners, every row authored for the demo, no corpus row copied |
+| `examples/week-example.md` + `examples/week-example.contract.json` | committed output of the two demo commands, marked SYNTHETIC |
+| `tests/test_example_run.py` | the demo path is the reader's first command, so it is now a test: asserts exit 0 from the validator, and that a demo contract cannot carry the real corpus's provenance |
+
+**Provenance guard, not just a flag.** `POOL_SOURCE` is set at load time from the pool actually read, so a
+demo week says `examples/example_pool.json — SYNTHETIC` and **cannot** claim the Food.com mirror. The test
+asserts both directions (`SYNTHETIC` present, corpus name absent).
+
+### Changed
+- `README.md` rewritten for a reader who has none of the internal context: quickstart that works on a clean
+  clone, the five gates as a table, the measured numbers (re-verified this session: 5 dinners · 5 cuisines ·
+  48 haul lines · overlap 0.1667), the claim register, and attribution in the body.
+- `SPLIT_BASIS` reworded to be pool-agnostic — it named the Food.com mirror, which read as a false claim
+  when it travelled into a synthetic contract. Same meaning, no corpus assertion.
+- `time-derived` split, C1–C5, and the "nothing has been cooked" sentence are unchanged.
+
+### Removed
+- `hermes-context.md` and `HANDOFF-2026-10-25.md` — agent-facing plumbing with local absolute paths.
+- One stray file named `{e[canonical]}` — a 105-byte Python traceback captured under a filename template.
+  It had been committed, so it was in the public tree since 2026-10-28.
+
+---
+
 ## 2026-10-28 — v0.4 — five weeknight dinners, dinner-only, with a decompress slot
 
 ### Scope reframed (owner)

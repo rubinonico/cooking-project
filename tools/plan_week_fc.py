@@ -73,8 +73,11 @@ def is_dinner_name(name: str) -> bool:
 def proteins_of(iset) -> set[str]:
     return {p for p in PROTEINS for ing in iset if ing == p or ing.startswith(p + " ")}
 POOL_PATH = ROOT / "data/external/fc_pool.json"
-SPLIT_BASIS = ("TIMES ONLY — the Food.com mirror's `steps` are image URLs, so no instruction text "
-               "exists in this corpus and none is invented")
+#: Set by load_pool(): the contract must name the pool it was actually built from, so a demo run on
+#: the synthetic example pool cannot claim it came from the Food.com mirror.
+POOL_SOURCE = "data/external/fc_pool.json (Food.com mirror filtered to prep>=4h, cook<=45m)"
+SPLIT_BASIS = ("TIMES ONLY — the day-1/serve-day split comes from preparation and cooking times; no "
+               "instruction text exists in the source corpus and none is invented")
 
 
 def fmt_minutes(m: float) -> str:
@@ -84,10 +87,14 @@ def fmt_minutes(m: float) -> str:
     return f"{h:.1f}".rstrip("0").rstrip(".") + " h"
 
 
-def load_pool() -> dict:
-    if not POOL_PATH.exists():
-        raise SystemExit(f"missing {POOL_PATH} — run: python tools/build_fc_pool.py")
-    return json.loads(POOL_PATH.read_text(encoding="utf-8"))
+def load_pool(path: "Path | None" = None) -> dict:
+    global POOL_SOURCE
+    path = path or POOL_PATH
+    if not path.exists():
+        raise SystemExit(f"missing {path} — run: python tools/build_fc_pool.py")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    POOL_SOURCE = f"{path.as_posix()} — {doc['meta'].get('source', 'unknown source')}"
+    return doc
 
 
 class FcCorpus:
@@ -301,7 +308,7 @@ def render(c: FcCorpus, res: dict, args) -> dict:
             continue                       # printed separately; still IN the haul for C1
         by_aisle[row["aisle"]].append(f"{row['display']} — {row['quantity']}")
     return {
-        "source": POOL_PATH.name + " (Food.com mirror filtered to prep>=4h, cook<=45m)",
+        "source": POOL_SOURCE,
         "split_basis": SPLIT_BASIS,
         "params": vars(args),
         "cuisine_span": res["cuisines"],
@@ -435,9 +442,12 @@ def main() -> None:
     ap.add_argument("--serves", type=int, default=4, help="ASSUMPTION carried into the contract file")
     ap.add_argument("--out", default="out/week-fc-001.json")
     ap.add_argument("--contract", action="store_true", help="also write <out>.contract.json for the validator")
+    ap.add_argument("--pool", default=None,
+                    help="pool JSON to plan from; defaults to the Food.com pool at data/external/fc_pool.json. "
+                         "Use examples/example_pool.json to run this with no corpus on disk")
     args = ap.parse_args()
 
-    c = FcCorpus(load_pool())
+    c = FcCorpus(load_pool(Path(args.pool) if args.pool else None))
     want = {s.strip() for s in args.cuisines.split(",") if s.strip()}
     known = {cu for d in c.dishes for cu in d["cuisines"]}
     unknown = want - known

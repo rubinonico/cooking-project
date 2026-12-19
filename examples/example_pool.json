@@ -1,0 +1,175 @@
+{
+ "INVENTED": true,
+ "meta": {
+  "source": "SYNTHETIC — every dish and ingredient row in this file was authored for this example. No corpus row was copied, and nothing here is a real recipe.",
+  "filter": "demo only — times and ingredient counts were chosen by hand so the pipeline has something to plan a week from",
+  "rows_total": 8,
+  "rows_time_ok": 8,
+  "rows_kept": 8,
+  "elements": 8,
+  "quick": 3,
+  "meal_class": "dinner only, same as the real pool",
+  "split_basis": "TIMES ONLY — same rule as the real run: the day-1/serve-day split comes from preparation and cooking times, never from instruction text"
+ },
+ "cuisine_counts": {"indian": 3, "mexican": 3, "thai": 2},
+ "pool": [
+  {
+   "name": "Braised Chicken Thighs (invented)",
+   "cuisines": ["indian"],
+   "ingredients": ["chicken thigh", "onion", "garlic", "ginger", "tomato", "cumin seed", "coriander", "rice"],
+   "items": [
+    {"quantity": "1.5", "unit": "kg", "name": "chicken thigh", "description": "bone-in"},
+    {"quantity": "2", "unit": "medium", "name": "onion", "description": "sliced"},
+    {"quantity": "6", "unit": "cloves", "name": "garlic", "description": "crushed"},
+    {"quantity": "1", "unit": "thumb", "name": "ginger", "description": "grated"},
+    {"quantity": "400", "unit": "g", "name": "tomato", "description": "tinned"},
+    {"quantity": "2", "unit": "tsp", "name": "cumin seed", "description": ""},
+    {"quantity": "1", "unit": "tbsp", "name": "coriander", "description": "ground"},
+    {"quantity": "2", "unit": "cups", "name": "rice", "description": "basmati"}
+   ],
+   "prep_min": 250, "cook_min": 30, "servings": 4
+  },
+  {
+   "name": "Lentil Pot (invented)",
+   "cuisines": ["indian"],
+   "ingredients": ["lentils", "onion", "garlic", "ginger", "tomato", "cumin seed", "turmeric", "coconut milk"],
+   "items": [
+    {"quantity": "2", "unit": "cups", "name": "lentils", "description": "red"},
+    {"quantity": "1", "unit": "medium", "name": "onion", "description": "diced"},
+    {"quantity": "4", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "1", "unit": "thumb", "name": "ginger", "description": ""},
+    {"quantity": "200", "unit": "g", "name": "tomato", "description": "chopped"},
+    {"quantity": "1", "unit": "tsp", "name": "cumin seed", "description": ""},
+    {"quantity": "1", "unit": "tsp", "name": "turmeric", "description": ""},
+    {"quantity": "1", "unit": "can", "name": "coconut milk", "description": ""}
+   ],
+   "prep_min": 245, "cook_min": 35, "servings": 4
+  },
+  {
+   "name": "Spiced Pork Shoulder (invented)",
+   "cuisines": ["indian"],
+   "ingredients": ["pork shoulder", "onion", "garlic", "ginger", "coriander", "chili", "rice"],
+   "items": [
+    {"quantity": "1.5", "unit": "kg", "name": "pork shoulder", "description": "cubed"},
+    {"quantity": "2", "unit": "medium", "name": "onion", "description": ""},
+    {"quantity": "5", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "1", "unit": "thumb", "name": "ginger", "description": ""},
+    {"quantity": "2", "unit": "tbsp", "name": "coriander", "description": "ground"},
+    {"quantity": "2", "unit": "whole", "name": "chili", "description": "dried"},
+    {"quantity": "2", "unit": "cups", "name": "rice", "description": ""}
+   ],
+   "prep_min": 270, "cook_min": 40, "servings": 4
+  },
+  {
+   "name": "Pork Bowl (invented)",
+   "cuisines": ["mexican"],
+   "ingredients": ["pork shoulder", "onion", "garlic", "lime", "cumin seed", "coriander", "rice"],
+   "items": [
+    {"quantity": "1.5", "unit": "kg", "name": "pork shoulder", "description": ""},
+    {"quantity": "2", "unit": "medium", "name": "onion", "description": "quartered"},
+    {"quantity": "6", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "4", "unit": "whole", "name": "lime", "description": ""},
+    {"quantity": "2", "unit": "tsp", "name": "cumin seed", "description": ""},
+    {"quantity": "1", "unit": "bunch", "name": "coriander", "description": "fresh"},
+    {"quantity": "2", "unit": "cups", "name": "rice", "description": ""}
+   ],
+   "prep_min": 260, "cook_min": 35, "servings": 4
+  },
+  {
+   "name": "Bean Chili Base (invented)",
+   "cuisines": ["mexican"],
+   "ingredients": ["black beans", "onion", "garlic", "tomato", "cumin seed", "chili", "lime"],
+   "items": [
+    {"quantity": "3", "unit": "cans", "name": "black beans", "description": "drained"},
+    {"quantity": "1", "unit": "large", "name": "onion", "description": ""},
+    {"quantity": "4", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "400", "unit": "g", "name": "tomato", "description": "tinned"},
+    {"quantity": "2", "unit": "tsp", "name": "cumin seed", "description": ""},
+    {"quantity": "2", "unit": "whole", "name": "chili", "description": "chipotle"},
+    {"quantity": "2", "unit": "whole", "name": "lime", "description": ""}
+   ],
+   "prep_min": 250, "cook_min": 30, "servings": 4
+  },
+  {
+   "name": "Shredded Chicken Filling (invented)",
+   "cuisines": ["mexican"],
+   "ingredients": ["chicken thigh", "onion", "garlic", "tomato", "chili", "lime"],
+   "items": [
+    {"quantity": "1.5", "unit": "kg", "name": "chicken thigh", "description": ""},
+    {"quantity": "1", "unit": "large", "name": "onion", "description": ""},
+    {"quantity": "4", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "400", "unit": "g", "name": "tomato", "description": ""},
+    {"quantity": "2", "unit": "whole", "name": "chili", "description": ""},
+    {"quantity": "3", "unit": "whole", "name": "lime", "description": ""}
+   ],
+   "prep_min": 255, "cook_min": 25, "servings": 4
+  },
+  {
+   "name": "Coconut Chicken Curry Base (invented)",
+   "cuisines": ["thai"],
+   "ingredients": ["chicken thigh", "coconut milk", "garlic", "ginger", "chili", "lime", "rice"],
+   "items": [
+    {"quantity": "1.5", "unit": "kg", "name": "chicken thigh", "description": ""},
+    {"quantity": "2", "unit": "cans", "name": "coconut milk", "description": ""},
+    {"quantity": "6", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "1", "unit": "thumb", "name": "ginger", "description": ""},
+    {"quantity": "3", "unit": "whole", "name": "chili", "description": "bird's eye"},
+    {"quantity": "3", "unit": "whole", "name": "lime", "description": ""},
+    {"quantity": "2", "unit": "cups", "name": "rice", "description": "jasmine"}
+   ],
+   "prep_min": 240, "cook_min": 30, "servings": 4
+  },
+  {
+   "name": "Thai Basil Pork (invented)",
+   "cuisines": ["thai"],
+   "ingredients": ["pork shoulder", "garlic", "chili", "basil", "lime", "rice"],
+   "items": [
+    {"quantity": "1.2", "unit": "kg", "name": "pork shoulder", "description": "minced"},
+    {"quantity": "6", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "4", "unit": "whole", "name": "chili", "description": ""},
+    {"quantity": "2", "unit": "bunch", "name": "basil", "description": "thai basil"},
+    {"quantity": "2", "unit": "whole", "name": "lime", "description": ""},
+    {"quantity": "2", "unit": "cups", "name": "rice", "description": ""}
+   ],
+   "prep_min": 240, "cook_min": 20, "servings": 4
+  }
+ ],
+ "quick_pool": [
+  {
+   "name": "Quick Bean Tacos (invented)",
+   "cuisines": ["mexican"],
+   "ingredients": ["black beans", "onion", "lime", "tortilla"],
+   "items": [
+    {"quantity": "2", "unit": "cans", "name": "black beans", "description": ""},
+    {"quantity": "1", "unit": "medium", "name": "onion", "description": ""},
+    {"quantity": "2", "unit": "whole", "name": "lime", "description": ""},
+    {"quantity": "8", "unit": "whole", "name": "tortilla", "description": "corn"}
+   ],
+   "prep_min": 10, "cook_min": 15, "servings": 4
+  },
+  {
+   "name": "Tomato Rice Soup (invented)",
+   "cuisines": ["mexican", "indian"],
+   "ingredients": ["rice", "tomato", "onion", "garlic"],
+   "items": [
+    {"quantity": "1", "unit": "cup", "name": "rice", "description": ""},
+    {"quantity": "400", "unit": "g", "name": "tomato", "description": "tinned"},
+    {"quantity": "1", "unit": "medium", "name": "onion", "description": ""},
+    {"quantity": "3", "unit": "cloves", "name": "garlic", "description": ""}
+   ],
+   "prep_min": 10, "cook_min": 25, "servings": 4
+  },
+  {
+   "name": "Fast Chicken Curry (invented)",
+   "cuisines": ["thai"],
+   "ingredients": ["chicken thigh", "coconut milk", "garlic", "ginger"],
+   "items": [
+    {"quantity": "600", "unit": "g", "name": "chicken thigh", "description": ""},
+    {"quantity": "1", "unit": "can", "name": "coconut milk", "description": ""},
+    {"quantity": "3", "unit": "cloves", "name": "garlic", "description": ""},
+    {"quantity": "1", "unit": "thumb", "name": "ginger", "description": ""}
+   ],
+   "prep_min": 15, "cook_min": 25, "servings": 4
+  }
+ ]
+}

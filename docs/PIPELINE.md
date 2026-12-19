@@ -20,6 +20,22 @@ carbonara, frittata and bibimbap are dinners.
 
 Four commands, in order. Each has one job; none of them invents a number.
 
+**No corpus? Start here (two commands, ~2 s).** The corpora are unlicensed and excluded from the published
+repo, so `examples/example_pool.json` — a synthetic pool where every row was authored for the demo — is what
+a reader can actually run:
+
+```bash
+python tools/plan_week_fc.py --pool examples/example_pool.json \
+    --cuisines indian,mexican,thai --contract --out out/demo/week.json
+python tools/validate_week.py out/demo/week.contract.json
+python tests/test_example_run.py        # asserts exactly that, and the provenance guard
+```
+
+The contract it writes names `examples/example_pool.json` and the word **SYNTHETIC**; it cannot claim the
+Food.com mirror. `examples/week-example.md` is the committed output.
+
+The real pipeline, with the corpus supplied locally:
+
 ```bash
 cd cooking-project
 
