@@ -24,6 +24,7 @@ than no total.
 from __future__ import annotations
 
 import collections
+import math
 
 # ---------------------------------------------------------------- units ----
 
@@ -74,6 +75,32 @@ def _fmt(x: float) -> str:
 # ------------------------------------------------------------ aggregation ----
 
 
+def _num(q) -> "float | None":
+    """Numeric quantity or None. A bool, None, 'to taste' or '+' is not a number."""
+    if q is None or isinstance(q, bool):
+        return None
+    try:
+        return float(q)
+    except (TypeError, ValueError):
+        return None
+
+
+def scale_items(items: list[dict], factor: float) -> list[dict]:
+    """Multiply every numeric quantity by `factor` for a household of a different size.
+
+    Scaling is the one arithmetic step that changes what a shopper buys, so it obeys the module's rules:
+    a unit is never converted to another unit, and a non-numeric quantity ("to taste", None) is passed
+    through untouched rather than being multiplied into a fabricated number.
+    """
+    if not factor or abs(factor - 1.0) < 1e-9:
+        return items
+    out = []
+    for it in items:
+        q = _num(it.get("quantity"))
+        out.append(it if q is None else {**it, "quantity": q * factor})
+    return out
+
+
 def aggregate(items: list[dict]) -> dict:
     """`items` = [{'quantity', 'unit', 'name', 'description'}] for ONE canonical ingredient.
 
@@ -86,12 +113,8 @@ def aggregate(items: list[dict]) -> dict:
     exact: list[str] = []
     unmeasured = 0
     for it in items:
-        q = it.get("quantity")
+        q = _num(it.get("quantity"))
         u = norm_unit(it.get("unit"))
-        try:
-            q = float(q)
-        except (TypeError, ValueError):
-            q = None
         if q is None or q <= 0:
             unmeasured += 1
             continue
@@ -113,7 +136,15 @@ def aggregate(items: list[dict]) -> dict:
         parts.append(_vol_display(vol_ml))
     if wt_g > 0:
         parts.append(_wt_display(wt_g))
+    # Counts are bought whole: 2.5 onions is 3 onions in the trolley. Volume and weight are not
+    # rounded, because 2.4 cups is a real measure. `rounded_up` says when a shopper's number differs
+    # from the arithmetic, so the contract never implies a precision the purchase cannot have.
+    rounded_up = False
     for u, q in sorted(counts.items()):
+        whole = math.ceil(q - 1e-9)
+        if abs(whole - q) > 1e-9:
+            rounded_up = True
+            q = whole
         parts.append(f"{_fmt(q)} {u}".strip())
 
     measured = bool(parts)
@@ -130,6 +161,7 @@ def aggregate(items: list[dict]) -> dict:
         "measured": measured,
         "unmeasured": unmeasured > 0,
         "mixed_families": (vol_ml > 0 and wt_g > 0),
+        "rounded_up": rounded_up,
         "lines": len(items),
     }
 
@@ -204,8 +236,27 @@ def _self_check() -> None:
                             {"items": [{"quantity": 1, "unit": "tbsp", "name": "cumin"}]}])
     assert list(g) == ["cumin"] and g["cumin"]["display"].startswith("3 tbsp"), g
 
+    # ---- household scaling (2026-12-19) ----
+    it = [{"quantity": 2, "unit": "cup", "name": "rice"},
+          {"quantity": 1, "unit": None, "name": "onion"},
+          {"quantity": "to taste", "unit": None, "name": "salt"}]
+    up = scale_items(it, 1.5)
+    assert [x["quantity"] for x in up] == [3.0, 1.5, "to taste"], up
+    assert scale_items(it, 1.0) is it, "a factor of 1 must not copy"
+    assert scale_items(it, 0) is it, "a missing factor must not zero the list"
+    # volume keeps the fraction, counts round up, and the flag says so
+    a = aggregate(scale_items([{"quantity": 2, "unit": "cup", "name": "rice"}], 1.5))
+    assert a["display"].startswith("3 cup"), a
+    assert not a["rounded_up"], a
+    a = aggregate(scale_items([{"quantity": 1, "unit": None, "name": "onion"}], 1.5))
+    assert a["display"] == "2", a
+    assert a["rounded_up"] is True, a
+    # an unmeasured quantity stays unmeasured after scaling
+    a = aggregate(scale_items([{"quantity": None, "unit": "pinch", "name": "saffron"}], 3))
+    assert a["display"] == "as needed", a
+
 
 _self_check()
 
 if __name__ == "__main__":
-    print("larder.quantities self-check PASS (11 assertions)")
+    print("larder.quantities self-check PASS (23 assertions)")

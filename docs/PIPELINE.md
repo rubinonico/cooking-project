@@ -53,6 +53,28 @@ python tools/validate_week.py out/week-fc-008.contract.json
 python tests/test_pipeline.py
 ```
 
+## Household size: `--serves` scales the shop, not the week (2026-12-19)
+
+`--serves N` is the household the week feeds. Every quantity is multiplied by **N ÷ that dish's own
+`servings`**, per dish, so a week mixing a two-serving and a six-serving recipe is not scaled by one
+week-wide number.
+
+| N | chicken thigh | rice | coconut milk |
+|---|---|---|---|
+| 2 people | 3.3 lb | 2 cups | 2 can |
+| 4 people | 6.6 lb | 4 cups | 3 can |
+| 6 people | 9.9 lb | 6 cups | **5 can** |
+
+The **week is identical** at every N (same seed, same dish_ids); only the shopping list moves. Three rules
+keep the arithmetic honest:
+
+1. **Counts buy whole items.** 4.5 cans cannot be bought, so the list says 5 and the row carries
+   `quantity_rounded_up: true`. Volume and weight keep their fraction (2.4 cups is a real measure).
+2. **A dish with no stated servings is left unscaled.** Scaling by a guess would put an invented number on
+   the shopping list, which is the failure this project keeps catching.
+3. **`scale_factor` is written per dish** into the plan file, so any line on the list can be traced back to
+   the multiplier that produced it. `tests/test_serves.py` asserts all of this, including the 4.5-can case.
+
 ## What each stage is allowed to claim
 
 | Stage | Reads | Adds | Cannot claim |

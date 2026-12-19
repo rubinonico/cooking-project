@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT))
 from larder.corpus import aisle_for, is_plausible_dinner  # noqa: E402
 from larder.fcnames import clean as fc_clean, norm as fc_norm  # noqa: E402
 from larder.pantry import DISCLAIMER as STAPLE_DISCLAIMER, staple_of  # noqa: E402
-from larder.quantities import aggregate  # noqa: E402
+from larder.quantities import aggregate, scale_items  # noqa: E402
 
 AISLE_ORDER = ["produce", "protein", "dairy", "grain_pasta", "oil_fat", "spice", "sauce_condiment", "other"]
 
@@ -273,6 +273,19 @@ def pick_decompress(c: FcCorpus, res: dict, n: int, max_sim: float) -> list[int]
     return chosen
 
 
+def scale_for(d: dict, household: int) -> float:
+    """household ÷ the dish's own serving count.
+
+    A family of six eating a dish written for four needs every quantity multiplied by 1.5. A dish whose
+    corpus row has no serving count is left at 1.0 — scaling by a guess would put an invented number on
+    the shopping list, which is the failure this project keeps catching.
+    """
+    per = d.get("servings")
+    if not household or not per:
+        return 1.0
+    return household / float(per)
+
+
 def render(c: FcCorpus, res: dict, args) -> dict:
     chosen = list(res["chosen"]) + list(res.get("decompress") or [])
     dishes = [c.dishes[i] for i in chosen]
@@ -285,9 +298,13 @@ def render(c: FcCorpus, res: dict, args) -> dict:
     shared = sorted(t for t, k in counts.items() if k >= 2)
     single = sorted(t for t, k in counts.items() if k == 1)
     res = {**res, "counts": counts, "shared": shared, "single": single}
+    household = int(getattr(args, "serves", 0) or 0)
     haul: list[dict] = []
     for ing in sorted(res["counts"]):
-        items = [it for d in dishes for it in d["items_by_ing"].get(ing, [])]
+        # Per dish, not once for the week: two dinners with different serving counts need different
+        # multipliers, and a single week-wide factor would silently over-buy the smaller one.
+        items = [it for d in dishes
+                 for it in scale_items(d["items_by_ing"].get(ing, []), scale_for(d, household))]
         agg = aggregate(items)
         # display = the canonical key: already singular and noise-free ("onions"/"tomatoes"/"basil
         # leaves" all normalise down). Showing the raw cook-typed phrase put plural duplicates on the
@@ -301,7 +318,9 @@ def render(c: FcCorpus, res: dict, args) -> dict:
                      "used_by_dishes": sum(1 for d in dishes if ing in d["iset"]),
                      "quantities_as_written": agg["exact"],
                      "quantity_unmeasured": agg["unmeasured"],
-                     "quantity_mixed_families": agg["mixed_families"]})
+                     "quantity_mixed_families": agg["mixed_families"],
+                     "quantity_rounded_up": agg["rounded_up"],
+                     "scaled_for_serves": household})
     by_aisle: dict[str, list[str]] = collections.defaultdict(list)
     for row in haul:
         if row["staple"]:
@@ -309,6 +328,7 @@ def render(c: FcCorpus, res: dict, args) -> dict:
         by_aisle[row["aisle"]].append(f"{row['display']} — {row['quantity']}")
     return {
         "source": POOL_SOURCE,
+        "serves": household,
         "split_basis": SPLIT_BASIS,
         "params": vars(args),
         "cuisine_span": res["cuisines"],
@@ -318,6 +338,8 @@ def render(c: FcCorpus, res: dict, args) -> dict:
             "cuisines": d["cuisines"],
             "cuisine": d["cuisines"][0],
             "servings": d["servings"],
+            "serves_requested": household,
+            "scale_factor": round(scale_for(d, household), 4),
             "prep_min": d["prep_min"], "cook_min": d["cook_min"],
             "ingredients": d["ingredients"],
             "kind": d["kind"],
@@ -370,8 +392,10 @@ def to_contract(plan: dict, week_id: str, serves: int) -> dict:
                   f"Desserts and breakfasts excluded at pool build (larder/mealclass.py) unless the title "
                   f"says breakfast for dinner. "
                   f"Assumes on hand: {STAPLE_DISCLAIMER} "
-                  f"Split basis: {SPLIT_BASIS}. serves={serves} is an ASSUMPTION — per-dish `servings` "
-                  f"are in the plan file and are null where the corpus has none."),
+                  f"Split basis: {SPLIT_BASIS}. serves={serves} is the household size requested: every quantity is "
+                  f"multiplied by serves ÷ that dish's own serving count, and per-dish `scale_factor` is in "
+                  f"the plan file. A dish whose corpus row states no servings is left unscaled rather than "
+                  f"scaled by a guess. Count units are rounded up to whole items (quantity_rounded_up)."),
         "grocery_haul": [{"ingredient": r["ingredient"], "display": r["display"],
                           "quantity": r["quantity"], "shelf_stable": None, "special_order": False,
                           "staple": r["staple"]}
@@ -396,13 +420,16 @@ def to_contract(plan: dict, week_id: str, serves: int) -> dict:
 def print_plan(plan: dict) -> None:
     m = plan["metrics"]
     print("=" * 78)
-    print(f"FIVE WEEKNIGHT DINNERS — {m['dishes']} mains · {m['cuisine_span']} cuisines · ONE HAUL")
+    print(f"FIVE WEEKNIGHT DINNERS — {m['dishes']} mains · {m['cuisine_span']} cuisines · "
+          f"ONE HAUL for {plan.get('serves', '?')} people")
     print("=" * 78)
     for d in plan["dishes"]:
         tag = "  ← DECOMPRESS" if d.get("decompress") else ""
         print(f"\n  [{d['cuisine']}] {d['name'][:52]}{tag}")
+        factor = d.get('scale_factor') or 1.0
+        scaled = "" if abs(factor - 1.0) < 1e-9 else f"   ×{factor:g} for {d.get('serves_requested')}"
         print(f"    prep {fmt_minutes(d['prep_min']):>6}  →  serve-day cook {fmt_minutes(d['cook_min']):>6}"
-              f"   serves {d['servings'] or 'not stated'}"
+              f"   serves {d['servings'] or 'not stated'}{scaled}"
               + ("   (start to table tonight, no day-1 work)" if d.get("decompress") else ""))
     print("\n" + "-" * 78)
     print(f"ONE HAUL — {m['buy_lines']} to buy (+{m['staples_assumed']} assumed in your kitchen), "
@@ -439,7 +466,9 @@ def main() -> None:
                     help="cap dinners sharing a protein family — the objective alone buys five chickens")
     ap.add_argument("--restarts", type=int, default=200)
     ap.add_argument("--seed", type=int, default=7)
-    ap.add_argument("--serves", type=int, default=4, help="ASSUMPTION carried into the contract file")
+    ap.add_argument("--serves", type=int, default=4,
+                    help="how many people the week feeds; every quantity is scaled by serves ÷ each dish's "
+                         "own serving count (couple = 2, family of six = 6)")
     ap.add_argument("--out", default="out/week-fc-001.json")
     ap.add_argument("--contract", action="store_true", help="also write <out>.contract.json for the validator")
     ap.add_argument("--pool", default=None,

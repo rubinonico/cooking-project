@@ -9,6 +9,33 @@ measured says **not established**. Companion docs: `docs/PIPELINE.md` (how to ru
 
 ---
 
+## 2026-12-19 — v0.6 — the shopping list follows the household
+
+**Why:** `--serves` existed and reached the contract file, but nothing multiplied anything. A couple and a
+family of six got the identical grocery list, which made the flag a label rather than a control.
+
+### Added
+| file | what | self-check |
+|---|---|---|
+| `larder/quantities.scale_items()` | multiplies numeric quantities by a factor, never converts a unit, passes `to taste`/None through untouched | 12 new assertions |
+| `aggregate()` — count rounding | counts are bought whole: 4.5 cans becomes 5 and the row is flagged; volume and weight keep their fraction | in the same self-test |
+| `tests/test_serves.py` | serves 2 / 4 / 6: same week, linear quantities, whole-item rounding, per-dish factor, validator green at every size | 16 checks |
+
+### Changed
+- `plan_week_fc.py` scales **per dish** by `serves ÷ that dish's servings`, writes `scale_factor` and
+  `serves_requested` on every dish and `scaled_for_serves` on every haul row.
+- The contract note no longer calls `serves` "an ASSUMPTION"; it is the requested household, and the note
+  states the divisor, the no-guess rule for missing serving counts, and the rounding rule.
+- `print_plan` header names the household and flags each scaled dish with `×1.5 for 6`.
+- `cooking.html` gained a 2 / 4 / 6 control: the dinners stay put, the shopping list re-renders, and each
+  card states the recipe's own serving count and its multiplier.
+
+### Verified
+`tests/test_serves.py` green · `tests/test_pipeline.py` green (48 haul lines unchanged) ·
+`tests/test_example_run.py` green · validator fixtures green · all three demo contracts exit 0.
+
+---
+
 ## 2026-12-19 — v0.5 — the published repo actually runs
 
 **Why:** the repo went public on 2026-10-28 with the pipeline wired but **not runnable by a reader** — the

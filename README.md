@@ -15,6 +15,11 @@ that the food is good — see [What these numbers mean](#what-these-numbers-mean
 **Not a programmer?** There is a plain-English tour with a generated week at
 <https://rubinonico.github.io/portfolio/cooking.html>.
 
+**Size it to the household.** `--serves 2` for a couple, `--serves 6` for a family: every quantity is
+multiplied by `serves ÷ that dish's own serving count`, per dish. The week is identical at every size; the
+shopping list is not. Counts round up to whole items and the row says so (`quantity_rounded_up`). See
+`docs/PIPELINE.md`.
+
 ---
 
 ## Run it in two commands
