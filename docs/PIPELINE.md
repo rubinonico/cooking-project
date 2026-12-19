@@ -65,13 +65,19 @@ week-wide number.
 | 4 people | 6.6 lb | 4 cups | 3 can |
 | 6 people | 9.9 lb | 6 cups | **5 can** |
 
+On the real corpus at `--serves 6`, four of five dinners carry `scale_basis: "assumed 4"`, and only measured
+lines move (6 of 45): the rest are "as needed" and were never quantities in the first place.
+
 The **week is identical** at every N (same seed, same dish_ids); only the shopping list moves. Three rules
 keep the arithmetic honest:
 
 1. **Counts buy whole items.** 4.5 cans cannot be bought, so the list says 5 and the row carries
    `quantity_rounded_up: true`. Volume and weight keep their fraction (2.4 cups is a real measure).
-2. **A dish with no stated servings is left unscaled.** Scaling by a guess would put an invented number on
-   the shopping list, which is the failure this project keeps catching.
+2. **A missing serving count is an explicit assumption, not a silent guess.** 165 of 429 Element rows (38%)
+   and 841 of 2,911 quick rows (29%) state no serving count. Leaving those unscaled left the haul effectively
+   unsized for any household, so they are scaled by `--assume-servings` (default 4) and marked
+   `scale_basis: "assumed 4"`. The contract counts how many dinners rest on that assumption (4 of 5 on the
+   current week). A stated count is never overridden.
 3. **`scale_factor` is written per dish** into the plan file, so any line on the list can be traced back to
    the multiplier that produced it. `tests/test_serves.py` asserts all of this, including the 4.5-can case.
 

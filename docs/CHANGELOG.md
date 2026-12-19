@@ -25,7 +25,11 @@ family of six got the identical grocery list, which made the flag a label rather
 - `plan_week_fc.py` scales **per dish** by `serves ÷ that dish's servings`, writes `scale_factor` and
   `serves_requested` on every dish and `scaled_for_serves` on every haul row.
 - The contract note no longer calls `serves` "an ASSUMPTION"; it is the requested household, and the note
-  states the divisor, the no-guess rule for missing serving counts, and the rounding rule.
+  states the divisor, how many dinners rest on an assumed serving count, and the rounding rule.
+- **`--assume-servings` (default 4).** The first cut left a dish with no stated count unscaled, which is
+  honest but inert: 165 of 429 Element rows state no count, so 4 of 5 dinners in the real week would not
+  move for any household. They are now scaled by the stated default and marked `scale_basis: "assumed 4"`.
+  A stated count is never overridden, and `tests/test_serves.py` asserts both directions.
 - `print_plan` header names the household and flags each scaled dish with `×1.5 for 6`.
 - `cooking.html` gained a 2 / 4 / 6 control: the dinners stay put, the shopping list re-renders, and each
   card states the recipe's own serving count and its multiplier.

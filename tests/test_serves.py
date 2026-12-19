@@ -15,6 +15,8 @@ What this asserts, and why each assertion exists:
 4. **Each dish uses its own serving count.** The factor is serves ÷ that dish's `servings`, per dish, so a
    week mixing a 2-serving and a 6-serving recipe is not scaled by one week-wide number.
 5. **The validator still passes at every household size.** Scaling must not be able to break C1.
+6. **A stated serving count is never overridden.** `--assume-servings` exists only for the 38% of real pool
+   rows that state none; the example pool states all of them, so the fallback must move nothing here.
 """
 from __future__ import annotations
 
@@ -82,6 +84,23 @@ def main() -> int:
     factors = {d["servings"]: d["scale_factor"] for d in six["dishes"]}
     check("factor = serves / dish servings", all(abs(f - 6 / s) < 1e-6 for s, f in factors.items()
                                                 if s), str(factors))
+
+    # Every dinner says where its serving count came from, and a stated count is never overridden by
+    # --assume-servings: the fallback exists only for rows that state nothing (38% of the real Element pool).
+    check("every dish carries a scale basis",
+          all(d.get("scale_basis") for d in six["dishes"]), str([d.get("scale_basis") for d in six["dishes"]]))
+    check("the example pool is all stated counts",
+          all(d["scale_basis"] == "stated" for d in six["dishes"]),
+          str(sorted({d["scale_basis"] for d in six["dishes"]})))
+    forced = OUT / "assume9.json"
+    subprocess.run([PY, "tools/plan_week_fc.py", "--pool", POOL, "--cuisines", "indian,mexican,thai",
+                    "--serves", "6", "--assume-servings", "9", "--out", str(forced.relative_to(ROOT))],
+                   cwd=ROOT, capture_output=True, text=True)
+    forced_plan = json.loads(forced.read_text(encoding="utf-8"))
+    check("--assume-servings does not touch a stated count",
+          all(abs(a["scale_factor"] - b["scale_factor"]) < 1e-9
+              for a, b in zip(six["dishes"], forced_plan["dishes"])),
+          str([d["scale_factor"] for d in forced_plan["dishes"]]))
 
     if FAILURES:
         print(f"\n{len(FAILURES)} FAILURE(S): {FAILURES}")

@@ -273,17 +273,23 @@ def pick_decompress(c: FcCorpus, res: dict, n: int, max_sim: float) -> list[int]
     return chosen
 
 
-def scale_for(d: dict, household: int) -> float:
-    """household ÷ the dish's own serving count.
+def scale_for(d: dict, household: int, assume: int = 4) -> tuple[float, str]:
+    """(factor, basis) for one dish: household ÷ that dish's own serving count.
 
-    A family of six eating a dish written for four needs every quantity multiplied by 1.5. A dish whose
-    corpus row has no serving count is left at 1.0 — scaling by a guess would put an invented number on
-    the shopping list, which is the failure this project keeps catching.
+    A family of six eating a dish written for four needs every quantity multiplied by 1.5. **38% of the
+    real Element pool (165 of 429 rows) states no serving count**, so refusing to scale those would leave
+    the haul effectively unsized for any household — the thing this feature exists to fix. They are
+    therefore scaled by `--assume-servings` (default 4) and the basis travels with the dish, so the
+    contract can say exactly how many dinners rest on an assumption rather than on the row.
     """
     per = d.get("servings")
-    if not household or not per:
-        return 1.0
-    return household / float(per)
+    if not household:
+        return 1.0, "unscaled (no household size given)"
+    if per:
+        return household / float(per), "stated"
+    if assume:
+        return household / float(assume), f"assumed {assume}"
+    return 1.0, "unscaled (row states no servings)"
 
 
 def render(c: FcCorpus, res: dict, args) -> dict:
@@ -299,12 +305,14 @@ def render(c: FcCorpus, res: dict, args) -> dict:
     single = sorted(t for t, k in counts.items() if k == 1)
     res = {**res, "counts": counts, "shared": shared, "single": single}
     household = int(getattr(args, "serves", 0) or 0)
+    assume_servings = int(getattr(args, "assume_servings", 4) or 0)
     haul: list[dict] = []
     for ing in sorted(res["counts"]):
         # Per dish, not once for the week: two dinners with different serving counts need different
         # multipliers, and a single week-wide factor would silently over-buy the smaller one.
         items = [it for d in dishes
-                 for it in scale_items(d["items_by_ing"].get(ing, []), scale_for(d, household))]
+                 for it in scale_items(d["items_by_ing"].get(ing, []),
+                                       scale_for(d, household, assume_servings)[0])]
         agg = aggregate(items)
         # display = the canonical key: already singular and noise-free ("onions"/"tomatoes"/"basil
         # leaves" all normalise down). Showing the raw cook-typed phrase put plural duplicates on the
@@ -339,7 +347,8 @@ def render(c: FcCorpus, res: dict, args) -> dict:
             "cuisine": d["cuisines"][0],
             "servings": d["servings"],
             "serves_requested": household,
-            "scale_factor": round(scale_for(d, household), 4),
+            "scale_factor": round(scale_for(d, household, assume_servings)[0], 4),
+            "scale_basis": scale_for(d, household, assume_servings)[1],
             "prep_min": d["prep_min"], "cook_min": d["cook_min"],
             "ingredients": d["ingredients"],
             "kind": d["kind"],
@@ -394,8 +403,10 @@ def to_contract(plan: dict, week_id: str, serves: int) -> dict:
                   f"Assumes on hand: {STAPLE_DISCLAIMER} "
                   f"Split basis: {SPLIT_BASIS}. serves={serves} is the household size requested: every quantity is "
                   f"multiplied by serves ÷ that dish's own serving count, and per-dish `scale_factor` is in "
-                  f"the plan file. A dish whose corpus row states no servings is left unscaled rather than "
-                  f"scaled by a guess. Count units are rounded up to whole items (quantity_rounded_up)."),
+                  f"the plan file. A dish whose corpus row states no serving count is scaled by "
+                  f"--assume-servings and marked scale_basis='assumed N' — {sum(1 for d in plan['dishes'] if str(d.get('scale_basis','')).startswith('assumed'))} "
+                  f"of {len(plan['dishes'])} dinners here rest on that assumption, not on the row. "
+                  f"Count units are rounded up to whole items (quantity_rounded_up)."),
         "grocery_haul": [{"ingredient": r["ingredient"], "display": r["display"],
                           "quantity": r["quantity"], "shelf_stable": None, "special_order": False,
                           "staple": r["staple"]}
@@ -427,7 +438,9 @@ def print_plan(plan: dict) -> None:
         tag = "  ← DECOMPRESS" if d.get("decompress") else ""
         print(f"\n  [{d['cuisine']}] {d['name'][:52]}{tag}")
         factor = d.get('scale_factor') or 1.0
-        scaled = "" if abs(factor - 1.0) < 1e-9 else f"   ×{factor:g} for {d.get('serves_requested')}"
+        basis = d.get('scale_basis') or ''
+        scaled = "" if abs(factor - 1.0) < 1e-9 else (
+            f"   ×{factor:g} for {d.get('serves_requested')}" + (" (assumed serving count)" if basis.startswith("assumed") else ""))
         print(f"    prep {fmt_minutes(d['prep_min']):>6}  →  serve-day cook {fmt_minutes(d['cook_min']):>6}"
               f"   serves {d['servings'] or 'not stated'}{scaled}"
               + ("   (start to table tonight, no day-1 work)" if d.get("decompress") else ""))
@@ -469,6 +482,9 @@ def main() -> None:
     ap.add_argument("--serves", type=int, default=4,
                     help="how many people the week feeds; every quantity is scaled by serves ÷ each dish's "
                          "own serving count (couple = 2, family of six = 6)")
+    ap.add_argument("--assume-servings", type=int, default=4, dest="assume_servings",
+                    help="serving count to assume when a recipe row states none (38%% of the Element pool "
+                         "states no count); every dinner sized this way is marked in the contract")
     ap.add_argument("--out", default="out/week-fc-001.json")
     ap.add_argument("--contract", action="store_true", help="also write <out>.contract.json for the validator")
     ap.add_argument("--pool", default=None,
