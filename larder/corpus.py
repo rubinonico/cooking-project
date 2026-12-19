@@ -262,7 +262,8 @@ NON_DINNER = {"cool whip", "whipped topping", "instant pudding", "vanilla instan
 
 
 def is_plausible_dinner(ingredients: list[str], max_markers: int = 1) -> bool:
-    """True when the dish is not a dessert or a convenience-product assembly."""
+    """True when at most `max_markers` ingredients are in NON_DINNER (desserts,
+    packaged products)."""
     return sum(1 for i in ingredients if i in NON_DINNER) <= max_markers
 
 

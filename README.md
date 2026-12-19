@@ -107,6 +107,7 @@ ingredients improves overlap, which the next measurement contradicted.
 | `docs/CHANGELOG.md` | Dated change record + the defect ledger + withdrawn claims |
 | `docs/PUBLISHING.md` | What may leave the machine, and why — written before anything was published |
 | `larder/` | Library: corpus loaders, name normalisation, quantities, pantry, meal classification, decompress |
+| `schema/week.schema.json` | The week contract the validator enforces — tracked, because the gates have to be runnable off this machine |
 | `tools/` | Runners. `validate_week.py` is the gate implementation |
 | `tests/` | Pipeline test, validator fixtures, and the synthetic demo run |
 | `examples/` | The synthetic pool and its committed output |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a Larder week JSON against data/week.schema.json and four constraints.
+"""Validate a Larder week JSON against schema/week.schema.json and four constraints.
 
 Exit codes:
   0 = all constraints pass (printed per-constraint)
@@ -19,7 +19,8 @@ except ImportError:
     jsonschema = None  # fall back to manual structural checks
 
 
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "data" / "week.schema.json"
+#: Tracked in the published repo — the schema is the contract, so it cannot live under the gitignored data/.
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "week.schema.json"
 
 
 def _load_json(path: Path) -> dict:

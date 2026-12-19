@@ -165,7 +165,7 @@ NOT_ESTABLISHED = "not established (corpus has no instructions)"
 
 
 def to_contract(plan: dict, week_id: str, serves: int) -> dict:
-    """Project generator output onto data/week.schema.json so tools/validate_week.py can run on REAL output.
+    """Project generator output onto schema/week.schema.json so tools/validate_week.py can run on REAL output.
 
     Written 2026-10-28. Before this, validate_week.py only ever saw out/week-001.json — a hand-authored
     fixture — so "week-001 passes" was never evidence about the generator. Empty day1_parts/serve_day_parts
@@ -244,7 +244,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="out/week-002.json")
     ap.add_argument("--contract", action="store_true",
-                    help="also write <out>.contract.json shaped for data/week.schema.json (validator input)")
+                    help="also write <out>.contract.json shaped for schema/week.schema.json (validator input)")
     ap.add_argument("--serves", type=int, default=4,
                     help="ASSUMPTION carried into the contract file; the corpus has no serving counts")
     args = ap.parse_args()

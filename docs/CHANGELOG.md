@@ -28,6 +28,11 @@ demo week says `examples/example_pool.json — SYNTHETIC` and **cannot** claim t
 asserts both directions (`SYNTHETIC` present, corpus name absent).
 
 ### Changed
+- **`data/week.schema.json` → `schema/week.schema.json`.** Found by cloning the published repo into a temp
+  directory and running the README's own commands: the schema sat inside the gitignored `data/`, so a fresh
+  clone failed with `Schema file not found` and **every gate was unrunnable off-machine**. The schema is the
+  contract, so it is now tracked. A green local suite had never caught this — the local machine always had
+  the file.
 - `README.md` rewritten for a reader who has none of the internal context: quickstart that works on a clean
   clone, the five gates as a table, the measured numbers (re-verified this session: 5 dinners · 5 cuisines ·
   48 haul lines · overlap 0.1667), the claim register, and attribution in the body.

@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Larder week",
+  "description": "THE CONTRACT. tools/validate_week.py validates against this; larder/week.py and the M2 generator produce to it. Written by the parent BEFORE dispatch so T2.1 (wave 3) and T2.2 (wave 1) do not implement two different shapes that drift. Changing this file invalidates T2.2's tests.",
+  "type": "object",
+  "required": [
+    "week_id",
+    "serves",
+    "meals_per_week",
+    "grocery_haul",
+    "dishes",
+    "overlap",
+    "prep_level"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "week_id": {
+      "type": "string",
+      "description": "e.g. week-001"
+    },
+    "serves": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "meals_per_week": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "notes": {
+      "type": "string"
+    },
+    "grocery_haul": {
+      "type": "array",
+      "description": "C1 \u2014 ONE trip. Every ingredient used by any dish must appear here.",
+      "items": {
+        "type": "object",
+        "required": [
+          "ingredient",
+          "display"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ingredient": {
+            "type": "string",
+            "description": "normalised key, snake_case"
+          },
+          "display": {
+            "type": "string",
+            "description": "what you write on the list"
+          },
+          "quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null if not established \u2014 never invent"
+          },
+          "shelf_stable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null = not classified yet"
+          },
+          "special_order": {
+            "type": "boolean",
+            "default": false,
+            "description": "true FAILS C1"
+          },
+          "staple": {
+            "type": "boolean",
+            "default": false,
+            "description": "Assumed already in the kitchen (salt, pepper, water, a cooking fat, flour, sugar). Stays IN the haul so C1 remains true; the printed list moves it under 'assumed in your kitchen' with a disclaimer. Added 2026-10-28 at the owner's request."
+          }
+        }
+      }
+    },
+    "dishes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "dish_id",
+          "name",
+          "cuisine",
+          "ingredients",
+          "day1_parts",
+          "serve_day_parts",
+          "source_entry"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "dish_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "one of the five, snake_case"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "day1_required": {
+            "type": "boolean",
+            "default": true,
+            "description": "false = a DECOMPRESS meal: no day-1 work at all, cooked from scratch on the night (prep <= 20 min, cook <= 30 min, <= 12 ingredients). C2 skips these dishes, but the week must still contain at least one dish with day1_required true. Added 2026-10-28 at the owner's request."
+          },
+          "day1_parts": {
+            "type": "array",
+            "description": "C2 \u2014 her 'Element' recipes. Must be non-empty unless day1_required is false.",
+            "items": {
+              "type": "object",
+              "required": [
+                "part",
+                "action"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "part": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "holds_days": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "null = not established"
+                }
+              }
+            }
+          },
+          "serve_day_parts": {
+            "type": "array",
+            "description": "C3 \u2014 the Full-Meal finish. Must be non-empty.",
+            "items": {
+              "type": "object",
+              "required": [
+                "part",
+                "action"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "part": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "source_entry": {
+            "type": "string",
+            "description": "the Flavor Bible entry this dish came from, verbatim"
+          },
+          "epicure_fit": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "optional M2 evidence. Report the PERCENTILE BAND, never a bare cosine.",
+            "properties": {
+              "cuisine_score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cuisine_p90": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "band": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "overlap": {
+      "type": "object",
+      "description": "C4 \u2014 computed, not asserted. The validator recomputes it from dishes[] and FAILS if these numbers disagree.",
+      "required": [
+        "pool_size",
+        "shared_by_two_or_more",
+        "overlap_ratio"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pool_size": {
+          "type": "integer"
+        },
+        "shared_by_two_or_more": {
+          "type": "integer"
+        },
+        "overlap_ratio": {
+          "type": "number"
+        },
+        "single_use_ingredients": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "pool ingredients used by exactly one dish. C4 FAILS while this is non-empty."
+        }
+      }
+    },
+    "prep_level": {
+      "type": "object",
+      "description": "Reported, never gated. Barrie's band is 1-15 but her rubric is NOT published, so band stays null until the paid prep lists give the mapping. Do not invent it.",
+      "required": [
+        "total_prep_tasks",
+        "band",
+        "band_note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total_prep_tasks": {
+          "type": "integer"
+        },
+        "band": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "band_note": {
+          "type": "string"
+        }
+      }
+    },
+    "min_cuisines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 3,
+      "description": "C5 \u2014 minimum number of DISTINCT cuisines this week must span. Absent = validator defaults to 3. Added 2026-10-25: C5 needs a per-week K, but the original contract had additionalProperties:false and no such field, so a week could not state its own span and C5 was permanently locked to the default."
+    }
+  }
+}
