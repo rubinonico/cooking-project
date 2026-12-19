@@ -12,6 +12,9 @@ week that doesn't.
 **Nothing here has been cooked.** The gates are structural checks on a generated plan. They are not a claim
 that the food is good — see [What these numbers mean](#what-these-numbers-mean).
 
+**Not a programmer?** There is a plain-English tour with a generated week at
+<https://rubinonico.github.io/portfolio/cooking.html>.
+
 ---
 
 ## Run it in two commands
